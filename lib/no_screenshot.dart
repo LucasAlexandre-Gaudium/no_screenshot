@@ -61,6 +61,12 @@ class NoScreenshot implements NoScreenshotPlatform {
     return _instancePlatform.stopScreenshotListening();
   }
 
+  /// Set whether the screenshot state should persist
+  @override
+  Future<void> shouldPersistScreenshotState(bool shouldPersist) {
+    return _instancePlatform.shouldPersistScreenshotState(shouldPersist);
+  }
+
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||

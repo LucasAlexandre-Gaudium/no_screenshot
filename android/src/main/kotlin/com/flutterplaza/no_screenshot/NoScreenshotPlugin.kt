@@ -22,11 +22,13 @@ import org.json.JSONObject
 const val SCREENSHOT_ON_CONST = "screenshotOn"
 const val SCREENSHOT_OFF_CONST = "screenshotOff"
 const val TOGGLE_SCREENSHOT_CONST = "toggleScreenshot"
+const val SHOULD_PERSIST_SCREENSHOT_STATE = "shouldPersistScreenshotState"
 const val PREF_NAME = "screenshot_pref"
 const val START_SCREENSHOT_LISTENING_CONST = "startScreenshotListening"
 const val STOP_SCREENSHOT_LISTENING_CONST = "stopScreenshotListening"
 const val SCREENSHOT_PATH = "screenshot_path"
 const val PREF_KEY_SCREENSHOT = "is_screenshot_on"
+const val PREF_KEY_SHOULD_PERSIST = "should_persist"
 const val SCREENSHOT_TAKEN = "was_screenshot_taken"
 const val SCREENSHOT_METHOD_CHANNEL = "com.flutterplaza.no_screenshot_methods"
 const val SCREENSHOT_EVENT_CHANNEL = "com.flutterplaza.no_screenshot_streams"
@@ -42,6 +44,11 @@ class NoScreenshotPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activ
     private var eventSink: EventChannel.EventSink? = null
     private var lastSharedPreferencesState: String = ""
     private var hasSharedPreferencesChanged: Boolean = false
+    private var shouldPersist: Boolean
+        get() = preferences.getBoolean(PREF_KEY_SHOULD_PERSIST, true)
+        set(value) {
+            preferences.edit().putBoolean(PREF_KEY_SHOULD_PERSIST, value).apply()
+        }
 
     override fun onAttachedToEngine(@NonNull flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         context = flutterPluginBinding.applicationContext
@@ -72,7 +79,12 @@ class NoScreenshotPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activ
         restoreScreenshotState()
     }
 
-    override fun onDetachedFromActivity() {}
+    override fun onDetachedFromActivity() {
+        if (shouldPersist) {
+            preferences.edit().remove(PREF_KEY_SCREENSHOT).apply()
+            activity = null
+        }
+    }
 
     override fun onMethodCall(@NonNull call: MethodCall, @NonNull result: MethodChannel.Result) {
         when (call.method) {
@@ -85,6 +97,20 @@ class NoScreenshotPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activ
             TOGGLE_SCREENSHOT_CONST -> {
                 toggleScreenshot()
                 result.success(true.also { updateSharedPreferencesState("") })
+            }
+            SHOULD_PERSIST_SCREENSHOT_STATE -> {
+                val args = call.arguments as? Map<*, *>
+                val shouldPersistArg = args?.get("shouldPersist") as? Boolean
+                if (shouldPersistArg != null) {
+                    shouldPersist = shouldPersistArg
+                    result.success("Should persist state set to $shouldPersist")
+                } else {
+                    result.error(
+                        "INVALID_ARGUMENTS",
+                        "Expected a boolean argument 'shouldPersist'",
+                        null
+                    )
+                }
             }
             START_SCREENSHOT_LISTENING_CONST -> {
                 startListening()

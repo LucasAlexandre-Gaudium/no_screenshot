@@ -10,6 +10,7 @@ public class IOSNoScreenshotPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     private var eventSink: FlutterEventSink? = nil
     private var lastSharedPreferencesState: String = ""
     private var hasSharedPreferencesChanged: Bool = false
+    private var shouldPersistState: Bool = true
 
     private static let ENABLESCREENSHOT = false
     private static let DISABLESCREENSHOT = true
@@ -63,6 +64,10 @@ public class IOSNoScreenshotPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     }
 
     func persistState() {
+        if !shouldPersistState {
+            return
+        }
+        
         // Persist the state when changed
         UserDefaults.standard.set(IOSNoScreenshotPlugin.preventScreenShot, forKey: IOSNoScreenshotPlugin.preventScreenShotKey)
         print("Persisted state: \(IOSNoScreenshotPlugin.preventScreenShot)")
@@ -70,6 +75,10 @@ public class IOSNoScreenshotPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     }
 
     func fetchPersistedState() {
+        if !shouldPersistState {
+            return
+        }
+
         // Restore the saved state from UserDefaults
         var fetchVal = UserDefaults.standard.bool(forKey: IOSNoScreenshotPlugin.preventScreenShotKey) ? IOSNoScreenshotPlugin.DISABLESCREENSHOT :IOSNoScreenshotPlugin.ENABLESCREENSHOT
         updateScreenshotState(isScreenshotBlocked: fetchVal)
@@ -93,10 +102,20 @@ public class IOSNoScreenshotPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
         case "stopScreenshotListening":
             stopListening()
             result("Listening stopped")
+        case "shouldPersistScreenshotState":
+            if let args = call.arguments as? [String: Any],
+               let shouldPersist = args["shouldPersist"] as? Bool {
+                shouldPersistState = shouldPersist
+                result("Should persist state set to \(shouldPersistState)")
+            } else {
+                result(FlutterError(code: "INVALID_ARGUMENTS", message: "Expected a boolean argument 'shouldPersist'", details: nil))
+            }
         default:
             result(FlutterMethodNotImplemented)
         }
     }
+
+
 
     private func shotOff() {
         IOSNoScreenshotPlugin.preventScreenShot = IOSNoScreenshotPlugin.DISABLESCREENSHOT

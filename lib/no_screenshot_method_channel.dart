@@ -17,14 +17,17 @@ class MethodChannelNoScreenshot extends NoScreenshotPlatform {
 
   @override
   Stream<ScreenshotSnapshot> get screenshotStream {
-    return eventChannel.receiveBroadcastStream().map((event) =>
-        ScreenshotSnapshot.fromMap(jsonDecode(event) as Map<String, dynamic>));
+    return eventChannel.receiveBroadcastStream().map(
+      (event) =>
+          ScreenshotSnapshot.fromMap(jsonDecode(event) as Map<String, dynamic>),
+    );
   }
 
   @override
   Future<bool> toggleScreenshot() async {
-    final result =
-        await methodChannel.invokeMethod<bool>(toggleScreenShotConst);
+    final result = await methodChannel.invokeMethod<bool>(
+      toggleScreenShotConst,
+    );
     return result ?? false;
   }
 
@@ -48,5 +51,12 @@ class MethodChannelNoScreenshot extends NoScreenshotPlatform {
   @override
   Future<void> stopScreenshotListening() {
     return methodChannel.invokeMethod<void>(stopScreenshotListeningConst);
+  }
+
+  @override
+  Future<void> shouldPersistScreenshotState(bool shouldPersist) {
+    return methodChannel.invokeMethod<void>(shouldPersistScreenshotStateConst, {
+      'shouldPersist': shouldPersist,
+    });
   }
 }

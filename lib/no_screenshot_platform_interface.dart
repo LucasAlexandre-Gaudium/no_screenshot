@@ -65,4 +65,10 @@ abstract class NoScreenshotPlatform extends PlatformInterface {
     throw UnimplementedError(
         'stopScreenshotListening has not been implemented.');
   }
+
+  /// Set whether the screenshot state should persist across app restarts.
+  Future<void> shouldPersistScreenshotState(bool shouldPersist) {
+    throw UnimplementedError(
+        'shouldPersistScreenshotState has not been implemented.');
+  }
 }
